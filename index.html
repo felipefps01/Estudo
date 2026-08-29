@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionAI - Análise Inteligente de Imagens</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            background: #f0f4ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e8ecff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            font-size: 0.9rem;
+            color: #999;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .image-preview.show {
+            display: block;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            padding: 12px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .option-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .option-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .analyze-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result-content {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .result-content pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', monospace;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .api-key-section {
+            margin-bottom: 20px;
+        }
+
+        .api-key-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .api-key-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .features-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .features-list li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .features-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .history-section {
+            margin-top: 30px;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .history-item:hover {
+            background: #e8ecff;
+        }
+
+        .history-item img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 5px;
+            float: left;
+            margin-right: 15px;
+        }
+
+        .clear-history {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 VisionAI</h1>
+            <p>Análise Inteligente de Imagens com IA Multimodal</p>
+        </header>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>📤 Upload da Imagem</h2>
+                
+                <div class="api-key-section">
+                    <label for="apiKey" style="display: block; margin-bottom: 8px; font-weight: 600;">Chave da API Groq:</label>
+                    <input type="password" id="apiKey" class="api-key-input" placeholder="Cole sua chave API Groq aqui (gsk_...)">
+                </div>
+
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">🖼️</div>
+                    <div class="upload-text">Arraste e solte uma imagem aqui</div>
+                    <div class="upload-hint">ou clique para selecionar (JPG, PNG, GIF - máx. 20MB)</div>
+                    <input type="file" id="fileInput" accept="image/*">
+                </div>
+
+                <img id="imagePreview" class="image-preview" alt="Pré-visualização">
+
+                <h3 style="margin: 20px 0 15px; color: #667eea;">Tipo de Análise:</h3>
+                <div class="options-grid">
+                    <button class="option-btn active" data-type="describe">📝 Descrever</button>
+                    <button class="option-btn" data-type="ocr">🔤 Extrair Texto (OCR)</button>
+                    <button class="option-btn" data-type="objects">🎯 Detectar Objetos</button>
+                    <button class="option-btn" data-type="json">📊 JSON Estruturado</button>
+                    <button class="option-btn" data-type="custom">💬 Pergunta Livre</button>
+                </div>
+
+                <div id="customQuestionDiv" style="display: none; margin-bottom: 15px;">
+                    <input type="text" id="customQuestion" class="api-key-input" placeholder="Faça sua pergunta sobre a imagem...">
+                </div>
+
+                <button class="analyze-btn" id="analyzeBtn" disabled>
+                    🚀 Analisar Imagem
+                </button>
+
+                <div class="error-message" id="errorMessage"></div>
+            </div>
+
+            <div class="card">
+                <h2>📋 Resultado da Análise</h2>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analisando imagem com IA...</p>
+                </div>
+
+                <div class="result-content" id="resultContent">
+                    <p style="color: #999; text-align: center; padding: 40px;">
+                        Faça o upload de uma imagem e clique em "Analisar Imagem" para ver os resultados aqui.
+                    </p>
+                </div>
+
+                <div class="history-section" id="historySection" style="display: none;">
+                    <h3 style="color: #667eea; margin-bottom: 15px;">📜 Histórico Recente</h3>
+                    <div id="historyList"></div>
+                    <button class="clear-history" id="clearHistoryBtn">Limpar Histórico</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+            <h2>✨ Funcionalidades</h2>
+            <ul class="features-list">
+                <li><strong>Descrição Detalhada:</strong> Gera descrições completas e contextualizadas das imagens</li>
+                <li><strong>OCR (Reconhecimento Óptico de Caracteres):</strong> Extrai texto de imagens, documentos e capturas de tela</li>
+                <li><strong>Detectar Objetos:</strong> Identifica e lista objetos presentes na imagem</li>
+                <li><strong>JSON Estruturado:</strong> Retorna informações em formato JSON para integração com outros sistemas</li>
+                <li><strong>Pergunta Livre:</strong> Faça qualquer pergunta sobre a imagem em linguagem natural</li>
+                <li><strong>Processamento Rápido:</strong> Utiliza a infraestrutura Groq para baixa latência</li>
+                <li><strong>Multilíngue:</strong> Suporte a análises em português e outros idiomas</li>
+            </ul>
+        </div>
+    </div>
+
+    <script type="module">
+        import Groq from 'groq-sdk';
+
+        let currentImageBase64 = null;
+        let analysisHistory = JSON.parse(localStorage.getItem('visionAI_history') || '[]');
+
+        // Elementos do DOM
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const resultContent = document.getElementById('resultContent');
+        const errorMessage = document.getElementById('errorMessage');
+        const apiKeyInput = document.getElementById('apiKey');
+        const optionBtns = document.querySelectorAll('.option-btn');
+        const customQuestionDiv = document.getElementById('customQuestionDiv');
+        const customQuestion = document.getElementById('customQuestion');
+        const historySection = document.getElementById('historySection');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        let selectedType = 'describe';
+
+        // Carregar chave API do localStorage
+        const savedApiKey = localStorage.getItem('groq_api_key');
+        if (savedApiKey) {
+            apiKeyInput.value = savedApiKey;
+        }
+
+        // Salvar chave API quando mudar
+        apiKeyInput.addEventListener('change', () => {
+            localStorage.setItem('groq_api_key', apiKeyInput.value.trim());
+        });
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                handleFile(files[0]);
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Handle file
+        function handleFile(file) {
+            if (file.size > 20 * 1024 * 1024) {
+                showError('A imagem deve ter no máximo 20MB');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                currentImageBase64 = e.target.result.split(',')[1];
+                imagePreview.src = e.target.result;
+                imagePreview.classList.add('show');
+                analyzeBtn.disabled = false;
+                hideError();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Option buttons
+        optionBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                optionBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedType = btn.dataset.type;
+                
+                if (selectedType === 'custom') {
+                    customQuestionDiv.style.display = 'block';
+                } else {
+                    customQuestionDiv.style.display = 'none';
+                }
+            });
+        });
+
+        // Analyze button
+        analyzeBtn.addEventListener('click', async () => {
+            if (!currentImageBase64) return;
+            
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                showError('Por favor, insira sua chave API Groq');
+                return;
+            }
+
+            if (selectedType === 'custom' && !customQuestion.value.trim()) {
+                showError('Por favor, faça uma pergunta sobre a imagem');
+                return;
+            }
+
+            setLoading(true);
+            hideError();
+
+            try {
+                const prompt = getPromptForType(selectedType);
+                const result = await analyzeImage(apiKey, prompt);
+                
+                displayResult(result);
+                addToHistory(currentImageBase64, selectedType, result);
+            } catch (error) {
+                showError(`Erro na análise: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        // Get prompt based on type
+        function getPromptForType(type) {
+            const prompts = {
+                describe: 'Descreva detalhadamente esta imagem em português. Inclua cores, objetos, pessoas, cenário, emoções transmitidas e qualquer detalhe relevante. Seja completo e descritivo.',
+                ocr: 'Extraia TODO o texto visível nesta imagem. Transcreva exatamente como aparece, mantendo formatação, quebras de linha e pontuação. Se não houver texto, informe "Nenhum texto detectado".',
+                objects: 'Liste todos os objetos, elementos e itens que você consegue identificar nesta imagem. Para cada objeto, inclua uma breve descrição de sua aparência e localização aproximada na imagem.',
+                json: 'Analise esta imagem e retorne UM OBJETO JSON válido com as seguintes propriedades: {"descricao": "descrição geral", "objetos": ["lista", "de", "objetos"], "cores_predominantes": ["lista", "de", "cores"], "texto_detectado": "texto se houver", "categoria": "categoria da imagem", "confianca": "alta/média/baixa"}. Responda APENAS com JSON válido.',
+                custom: customQuestion.value.trim()
+            };
+            return prompts[type];
+        }
+
+        // Analyze image with Groq API
+        async function analyzeImage(apiKey, prompt) {
+            const client = new Groq({ 
+                apiKey: apiKey,
+                dangerouslyAllowBrowser: true
+            });
+
+            const completion = await client.chat.completions.create({
+                model: 'qwen/qwen3.6-27b',
+                messages: [
+                    {
+                        role: 'user',
+                        content: [
+                            {
+                                type: 'text',
+                                text: prompt
+                            },
+                            {
+                                type: 'image_url',
+                                image_url: {
+                                    url: `data:image/jpeg;base64,${currentImageBase64}`
+                                }
+                            }
+                        ]
+                    }
+                ],
+                temperature: 0.7,
+                max_completion_tokens: 2048,
+                response_format: selectedType === 'json' ? { type: 'json_object' } : undefined
+            });
+
+            return completion.choices[0].message.content;
+        }
+
+        // Display result
+        function displayResult(result) {
+            let formattedResult = result;
+            
+            // Try to format JSON if it looks like JSON
+            if (selectedType === 'json' || result.trim().startsWith('{')) {
+                try {
+                    const json = JSON.parse(result);
+                    formattedResult = JSON.stringify(json, null, 2);
+                } catch (e) {
+                    // Not valid JSON, display as is
+                }
+            }
+
+            resultContent.innerHTML = `<pre>${escapeHtml(formattedResult)}</pre>`;
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Set loading state
+        function setLoading(isLoading) {
+            if (isLoading) {
+                loading.classList.add('show');
+                resultContent.style.display = 'none';
+                analyzeBtn.disabled = true;
+                analyzeBtn.textContent = '⏳ Analisando...';
+            } else {
+                loading.classList.remove('show');
+                resultContent.style.display = 'block';
+                analyzeBtn.disabled = !currentImageBase64;
+                analyzeBtn.textContent = '🚀 Analisar Imagem';
+            }
+        }
+
+        // Show error
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+        }
+
+        // Hide error
+        function hideError() {
+            errorMessage.classList.remove('show');
+        }
+
+        // Add to history
+        function addToHistory(imageBase64, type, result) {
+            const historyItem = {
+                id: Date.now(),
+                timestamp: new Date().toISOString(),
+                type: type,
+                imagePreview: `data:image/jpeg;base64,${imageBase64}`,
+                result: result.substring(0, 200) + '...'
+            };
+
+            analysisHistory.unshift(historyItem);
+            if (analysisHistory.length > 5) {
+                analysisHistory = analysisHistory.slice(0, 5);
+            }
+
+            localStorage.setItem('visionAI_history', JSON.stringify(analysisHistory));
+            renderHistory();
+        }
+
+        // Render history
+        function renderHistory() {
+            if (analysisHistory.length === 0) {
+                historySection.style.display = 'none';
+                return;
+            }
+
+            historySection.style.display = 'block';
+            historyList.innerHTML = analysisHistory.map(item => `
+                <div class="history-item" onclick="window.loadHistoryItem(${item.id})">
+                    <img src="${item.imagePreview}" alt="Histórico">
+                    <div>
+                        <strong>${getTypeName(item.type)}</strong><br>
+                        <small>${new Date(item.timestamp).toLocaleString('pt-BR')}</small><br>
+                        <span style="color: #666;">${escapeHtml(item.result)}</span>
+                    </div>
+                    <div style="clear: both;"></div>
+                </div>
+            `).join('');
+        }
+
+        // Get type name
+        function getTypeName(type) {
+            const names = {
+                describe: '📝 Descrição',
+                ocr: '🔤 OCR',
+                objects: '🎯 Objetos',
+                json: '📊 JSON',
+                custom: '💬 Pergunta'
+            };
+            return names[type] || type;
+        }
+
+        // Clear history
+        clearHistoryBtn.addEventListener('click', () => {
+            analysisHistory = [];
+            localStorage.removeItem('visionAI_history');
+            renderHistory();
+        });
+
+        // Make loadHistoryItem available globally
+        window.loadHistoryItem = (id) => {
+            const item = analysisHistory.find(h => h.id === id);
+            if (item) {
+                resultContent.innerHTML = `<pre>${escapeHtml(item.result)}</pre>`;
+            }
+        };
+
+        // Initial render
+        renderHistory();
+    </script>
+</body>
+</html>
